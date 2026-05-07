@@ -1,0 +1,244 @@
+<html>
+        <head><title>Downloaded HTML</title></head>
+        <body>
+            <pre style="white-space: pre-wrap; word-wrap: break-word;"><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Three Little Pigs Quiz Adventure</title>
+    <style>
+        :root {
+            --sky-blue: #87CEEB;
+            --grass-green: #7CFC00;
+            --brick-red: #B22222;
+            --straw-yellow: #E4D96F;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--sky-blue);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #game-container {
+            width: 90%;
+            max-width: 600px;
+            background: linear-gradient(to bottom, var(--sky-blue) 60%, var(--grass-green) 40%);
+            border: 8px solid white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+            position: relative;
+        }
+
+        #timer-bar {
+            width: 100%;
+            height: 20px;
+            background: #eee;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        #timer-fill {
+            width: 100%;
+            height: 100%;
+            background: var(--brick-red);
+            transition: width 1s linear;
+        }
+
+        .question-text {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+            text-shadow: 1px 1px 0 white;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 10px;
+        }
+
+        button {
+            padding: 15px;
+            font-size: 18px;
+            cursor: pointer;
+            border: none;
+            border-radius: 10px;
+            background-color: white;
+            transition: transform 0.1s, background-color 0.2s;
+            box-shadow: 0 4px #ccc;
+        }
+
+        button:hover {
+            background-color: #f0f0f0;
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 0 #ccc;
+        }
+
+        .correct { background-color: #90EE90 !important; }
+        .wrong { background-color: #FFB6C1 !important; }
+
+        #score-board {
+            font-size: 20px;
+            font-weight: bold;
+            color: #fff;
+            background: rgba(0,0,0,0.3);
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+
+        .illustration {
+            font-size: 50px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="score-board">Score: <span id="score">0</span>/5</div>
+    <div id="timer-bar"><div id="timer-fill"></div></div>
+    
+    <div id="quiz-box">
+        <div class="illustration" id="icon">🐷</div>
+        <div class="question-text" id="question">Loading...</div>
+        <div class="options-grid" id="options"></div>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        {
+            q: "What material did the first little pig use to build his house?",
+            a: ["Sticks", "Bricks", "Straw", "Mud"],
+            correct: 2,
+            icon: "🌾"
+        },
+        {
+            q: "What did the Big Bad Wolf do to the houses?",
+            a: ["Kicked them", "Blew them down", "Used a hammer", "Burnt them"],
+            correct: 1,
+            icon: "🐺"
+        },
+        {
+            q: "Which house was the strongest?",
+            a: ["The Straw House", "The Stick House", "The Brick House", "The Glass House"],
+            correct: 2,
+            icon: "🧱"
+        },
+        {
+            q: "How did the wolf try to enter the brick house?",
+            a: ["Through the window", "Through the door", "Down the chimney", "Under the floor"],
+            correct: 2,
+            icon: "🔥"
+        },
+        {
+            q: "What happened to the wolf at the end?",
+            a: ["He became friends with pigs", "He fell into boiling water", "He fell asleep", "He ran to the moon"],
+            correct: 1,
+            icon: "🍲"
+        }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+    let timeLeft = 20;
+    let timerInterval;
+
+    const questionEl = document.getElementById('question');
+    const optionsEl = document.getElementById('options');
+    const timerFill = document.getElementById('timer-fill');
+    const scoreEl = document.getElementById('score');
+    const iconEl = document.getElementById('icon');
+
+    function startTimer() {
+        timeLeft = 20;
+        timerFill.style.width = '100%';
+        clearInterval(timerInterval);
+        
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            timerFill.style.width = (timeLeft / 20 * 100) + '%';
+            
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                handleAnswer(-1); // Time out
+            }
+        }, 1000);
+    }
+
+    function loadQuestion() {
+        if (currentIdx >= quizData.length) {
+            showResults();
+            return;
+        }
+
+        const current = quizData[currentIdx];
+        questionEl.innerText = current.q;
+        iconEl.innerText = current.icon;
+        optionsEl.innerHTML = '';
+
+        current.a.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.onclick = () => handleAnswer(index);
+            optionsEl.appendChild(btn);
+        });
+
+        startTimer();
+    }
+
+    function handleAnswer(selected) {
+        clearInterval(timerInterval);
+        const buttons = optionsEl.getElementsByTagName('button');
+        const correct = quizData[currentIdx].correct;
+
+        if (selected === correct) {
+            score++;
+            scoreEl.innerText = score;
+            if(selected !== -1) buttons[selected].classList.add('correct');
+        } else {
+            if(selected !== -1) buttons[selected].classList.add('wrong');
+            buttons[correct].classList.add('correct');
+        }
+
+        // Disable all buttons
+        for (let b of buttons) b.disabled = true;
+
+        setTimeout(() => {
+            currentIdx++;
+            loadQuestion();
+        }, 1500);
+    }
+
+    function showResults() {
+        iconEl.innerText = "🎉";
+        questionEl.innerText = `Game Over! Your final score is ${score} out of 5.`;
+        optionsEl.innerHTML = `<button onclick="location.reload()">Play Again</button>`;
+        timerFill.style.width = '0%';
+    }
+
+    // Initialize Game
+    loadQuestion();
+</script>
+
+</body>
+</html>
+</pre>
+        </body>
+    </html>
